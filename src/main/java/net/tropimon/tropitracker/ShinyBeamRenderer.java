@@ -49,7 +49,13 @@ public class ShinyBeamRenderer {
         Set<PokemonEntity> shinies = TropiTrackerClient.getActiveShinyEntities();
         Set<PokemonEntity> barons  = TropiTrackerClient.getActiveBaronEntities();
         java.util.List<Vec3d> farShinies = RadarDetector.getFarShinyPositions();
-        Set<PokemonEntity> tracked = TropiTrackerClient.getActiveTrackedEntities();
+        // Pokémon suivis + Pokémon de la chasse repérés au radar et déjà chargés près du joueur
+        // (avant, ils perdaient faisceau et cible dès qu'ils se chargeaient, si leur nom n'était pas reconnu)
+        Set<PokemonEntity> tracked = new java.util.HashSet<>(TropiTrackerClient.getActiveTrackedEntities());
+        for (Integer id : RadarDetector.getHuntIds()) {
+            net.minecraft.entity.Entity e = client.world.getEntityById(id);
+            if (e instanceof PokemonEntity pe && !pe.isRemoved() && !shinies.contains(pe)) tracked.add(pe);
+        }
         java.util.List<Vec3d> farHunt = RadarDetector.getFarHuntPositions();
         java.util.List<Vec3d> hideouts = new java.util.ArrayList<>();
         // Toutes les cachettes ont la colonne ; seules les shiny ont en plus le faisceau vers le

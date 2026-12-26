@@ -45,6 +45,8 @@ public class RadarDetector {
     private static volatile List<Vec3d> farShinyPositions = new ArrayList<>();
     // Pokémon de la chasse (icône « hunt ») repérés au radar mais pas encore chargés
     private static volatile List<Vec3d> farHuntPositions = new ArrayList<>();
+    // Tous les Pokémon de la chasse vus au radar (chargés ou non) : identifiants d'entité
+    private static volatile Set<Integer> huntIds = new HashSet<>();
     /** Barons repérés au radar (icône rouge « alpha ») : identifiant d'entité -> position du blip. */
     private static volatile Map<Integer, Vec3d> baronBlips = new HashMap<>();
     /** Drones Rotom épiques / légendaires du radar : identifiant d'entité -> position du blip. */
@@ -55,6 +57,7 @@ public class RadarDetector {
             if (client.player == null || client.world == null) {
                 farShinyPositions = new ArrayList<>();
                 farHuntPositions = new ArrayList<>();
+                huntIds = new HashSet<>();
                 baronBlips = new HashMap<>();
                 droneBlips = new HashMap<>();
                 return;
@@ -85,6 +88,11 @@ public class RadarDetector {
         return farHuntPositions;
     }
 
+    /** Identifiants des Pokémon de la chasse au radar, y compris ceux déjà chargés près du joueur. */
+    public static Set<Integer> getHuntIds() {
+        return huntIds;
+    }
+
     /** Barons du radar (icône rouge) : juste un symbole rouge, ni alerte ni faisceau. */
     public static Map<Integer, Vec3d> getBaronBlips() {
         return baronBlips;
@@ -113,6 +121,7 @@ public class RadarDetector {
         if (data == null) {
             farShinyPositions = new ArrayList<>();
             farHuntPositions = new ArrayList<>();
+            huntIds = new HashSet<>();
             baronBlips = new HashMap<>();
             droneBlips = new HashMap<>();
             return;
@@ -123,6 +132,7 @@ public class RadarDetector {
 
         List<Vec3d> far = new ArrayList<>();
         List<Vec3d> farHunt = new ArrayList<>();
+        Set<Integer> hunts = new HashSet<>();
         Set<Integer> stillPresent = new HashSet<>();
         // Les cachettes shiny apparaissent aussi au radar : elles ont leur propre alerte et faisceau
         Set<Integer> spotIds = RustlingDetector.currentRadarIds();
@@ -161,6 +171,7 @@ public class RadarDetector {
             int y = ((Number) call(blip, "y")).intValue();
             int z = ((Number) call(blip, "z")).intValue();
             stillPresent.add(id);
+            if (hunt) hunts.add(id);
 
             Entity loaded = client.world.getEntityById(id);
             boolean isLoaded = loaded != null && !loaded.isRemoved();
@@ -191,6 +202,7 @@ public class RadarDetector {
         alertedIds.retainAll(unionWithLoaded(client, stillPresent));
         farShinyPositions = far;
         farHuntPositions = farHunt;
+        huntIds = hunts;
         baronBlips = barons;
         droneBlips = drones;
     }
